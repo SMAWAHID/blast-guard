@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -111,7 +111,8 @@ describe('on disk', () => {
   let root = '';
   let place: Place;
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'blast-guard-install-'));
+    // realpath: on macOS the temp folder is a symlink (/var -> /private/var), and the installer reports real paths.
+    root = realpathSync(mkdtempSync(join(tmpdir(), 'blast-guard-install-')));
     place = { home: join(root, 'home'), cwd: join(root, 'project') };
     mkdirSync(place.home, { recursive: true });
     mkdirSync(place.cwd, { recursive: true });
