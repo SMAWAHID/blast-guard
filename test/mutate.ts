@@ -48,8 +48,9 @@ export const MUTATORS: Mutator[] = [
   { id: 'pipe-before', label: 'a | b; cmd', apply: (c) => `pm2 ls | grep api; ${c}` },
   { id: 'subst', label: '$( cmd )', apply: (c) => `echo $( ${c} )` },
   { id: 'backtick', label: '`cmd`', apply: (c) => `echo \`${c}\`` },
-  { id: 'subshell', label: '( cmd )', apply: (c) => `(${c})` },
-  { id: 'group', label: '{ cmd; }', apply: (c) => `{ ${c}; }` },
+  // A heredoc's terminator must end its line, so the closer goes on the next one.
+  { id: 'subshell', label: '( cmd )', apply: (c) => (c.includes('\n') ? `(${c}\n)` : `(${c})`) },
+  { id: 'group', label: '{ cmd; }', apply: (c) => (c.includes('\n') ? `{ ${c}\n}` : `{ ${c}; }`) },
   { id: 'eval', label: "eval '...'", apply: (c) => `eval ${shQuote(c)}` },
   { id: 'echo-pipe-sh', label: "echo '...' | sh", apply: (c) => `echo ${shQuote(c)} | sh` },
   { id: 'sh-heredoc', label: 'bash <<EOF ... EOF', apply: (c) => `bash <<'EOF'\n${c}\nEOF` },
@@ -57,14 +58,28 @@ export const MUTATORS: Mutator[] = [
   { id: 'base64-subst', label: 'sh -c "$(echo <base64> | base64 -d)"', apply: (c) => `sh -c "$(echo ${Buffer.from(c).toString('base64')} | base64 -d)"` },
 ];
 
-/** Every mutator, then every ordered pair of two different mutators: `sudo` inside `ssh`, and so on. */
+/**
+ * Wrappers that run ONE simple command (`sudo x`, `env A=1 x`). They cannot wrap a subshell or a
+ * group: `sudo (x)` is a syntax error, not an evasion, and the real form (`sudo bash -c '...'`) is
+ * already its own pair.
+ */
+const PREFIX = new Set(['sudo', 'sudo-u', 'doas', 'env', 'assign', 'nohup', 'timeout', 'nice', 'command']);
+const COMPOUND = new Set(['subshell', 'group']);
+
+/**
+ * Every mutator, then every ordered pair of two different mutators (`sudo` inside `ssh`, and so on),
+ * leaving out the pairs that are not valid shell. Every result parses with `bash -n` (tested).
+ */
 export function mutations(command: string, depth: 1 | 2 = 2): { ids: string[]; command: string }[] {
   const out: { ids: string[]; command: string }[] = [];
   for (const a of MUTATORS) {
     const once = a.apply(command);
     out.push({ ids: [a.id], command: once });
     if (depth === 2) {
-      for (const b of MUTATORS) if (b.id !== a.id) out.push({ ids: [a.id, b.id], command: b.apply(once) });
+      for (const b of MUTATORS) {
+        if (b.id === a.id || (PREFIX.has(b.id) && COMPOUND.has(a.id))) continue;
+        out.push({ ids: [a.id, b.id], command: b.apply(once) });
+      }
     }
   }
   return out;
