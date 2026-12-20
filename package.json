@@ -1,0 +1,53 @@
+{
+  "name": "blast-guard",
+  "version": "0.1.0",
+  "description": "Rates shell commands allow / ask / deny by blast radius before a coding agent runs them, and installs as a Claude Code or Cursor pre-command hook.",
+  "author": "Syed Mawahid",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SMawahid/blast-guard.git"
+  },
+  "homepage": "https://github.com/SMawahid/blast-guard#readme",
+  "bugs": {
+    "url": "https://github.com/SMawahid/blast-guard/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "cursor",
+    "hook",
+    "pre-tool-use",
+    "shell",
+    "guard",
+    "pm2",
+    "devops",
+    "ai-agent"
+  ],
+  "type": "module",
+  "bin": {
+    "blast-guard": "bin/blast-guard.mjs"
+  },
+  "files": [
+    "bin/blast-guard.mjs",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}
