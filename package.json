@@ -1,6 +1,6 @@
 {
   "name": "blast-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Rates shell commands allow / ask / deny by blast radius before a coding agent runs them, and installs as a Claude Code or Cursor pre-command hook.",
   "author": "Syed Mawahid",
   "license": "MIT",
